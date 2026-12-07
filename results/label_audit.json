@@ -1,0 +1,32 @@
+[
+  {
+    "id": "c009",
+    "rule": "phone-format",
+    "severity": "error",
+    "detail": "'7781920334' is not a Nepali mobile (97/98 + 8 digits) or Kathmandu landline (01 + 7 digits)"
+  },
+  {
+    "id": "c016",
+    "rule": "reference-docs-incomplete",
+    "severity": "error",
+    "detail": "reference states ['n:1000'], which is in ['04-membership-pricing.md', '05-mulya-suchi-ne.md'], not in kb_doc_ids ['24-referral-corporate.md']"
+  },
+  {
+    "id": "c030",
+    "rule": "answerable-vs-tags",
+    "severity": "error",
+    "detail": "kb_answerable=true but tagged ['account-specific']; a static KB cannot answer account- or gap-type questions"
+  },
+  {
+    "id": "c030",
+    "rule": "reference-without-docs",
+    "severity": "error",
+    "detail": "has a reference answer but no kb_doc_ids, so it cannot come from the KB"
+  },
+  {
+    "id": "c030",
+    "rule": "reference-not-in-kb",
+    "severity": "error",
+    "detail": "reference states ['n:42'], found nowhere in the KB"
+  }
+]

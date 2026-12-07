@@ -21,7 +21,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from extraction import extract_leads
+from extraction import extract_leads, merge_leads
 from retrieval.bm25 import BM25Index, load_index
 from src.guards import check, parse_reply
 from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, expected_reply_script, reply_language
@@ -69,18 +69,21 @@ class Engine:
         self.business_numbers = profile["business_contact_numbers"]
         self.contact_chunks = [c for c in self.index.chunks if c.doc == CONTACT_DOC]
 
-    def handle(self, message: str, history: list[dict] | None = None) -> dict:
+    def handle(self, message: str, history: list[dict] | None = None, known_leads: dict | None = None) -> dict:
+        """known_leads: details the customer gave earlier in the chat. They shape the reply (no
+        second ask for a phone), but lead_fields in the result is this message only, as in the labels."""
         start = time.perf_counter()
         history = history or []
         language = reply_language(message)
         reply_script = expected_reply_script(message)
         leads = extract_leads(message, history, self.business_numbers)
+        all_leads = merge_leads(known_leads, leads)
         result = {"language": language, "expected_reply_script": reply_script, "lead_fields": leads,
                   "context": [], "retrieved": [], "citations": [], "answer": None, "kb_doc_ids": [],
                   "trace": [], "checks": None, "provider_error": False}
 
         if not needs_answer(message, leads):
-            result.update(route="template", status="no_question", reply=template_reply(language, leads))
+            result.update(route="template", status="no_question", reply=template_reply(language, all_leads))
             return self.finish(result, start)
 
         chunks = self.search(message)
@@ -88,7 +91,7 @@ class Engine:
         result["retrieved"] = [c.id for c in chunks]
 
         messages = [{"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": self.build_prompt(message, history, chunks, language, leads)}]
+                    {"role": "user", "content": self.build_prompt(message, history, chunks, language, all_leads)}]
         try:
             raw, spans = self.llm.complete(messages, step="reply", json_mode=True, max_tokens=800)
         except LLMError as error:

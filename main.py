@@ -8,12 +8,8 @@ from __future__ import annotations
 
 import argparse
 
+from extraction import merge_leads
 from src.engine import Engine
-
-
-def merge_leads(saved: dict, new: dict) -> dict:
-    """Keep what the customer told us earlier; a later message only fills in or updates fields."""
-    return {key: new.get(key) or saved.get(key) for key in ("name", "phone", "preferred_branch")}
 
 
 def show(result: dict, details: bool) -> None:
@@ -53,7 +49,7 @@ def main() -> None:
             break
         if not message:
             continue
-        result = engine.handle(message, history)
+        result = engine.handle(message, history, known_leads=leads)
         leads = merge_leads(leads, result["lead_fields"])
         show(result, args.details)
         print(f"     lead so far: {leads}\n")

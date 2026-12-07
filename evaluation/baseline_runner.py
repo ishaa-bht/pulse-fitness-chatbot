@@ -103,7 +103,8 @@ def instrument(provider: baseline.Provider, trace_holder: dict, price_model: str
 def git_rev() -> str:
     try:
         rev = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no", "--", ".",
+                                         ":!results"], cwd=ROOT, text=True).strip()
         return rev + ("-dirty" if dirty else "")
     except Exception:
         return "unknown"

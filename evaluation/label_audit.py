@@ -91,6 +91,9 @@ def audit(gold: list[dict], kb: dict[str, str], profile: dict) -> list[dict]:
         if answerable is True and ref:
             cited = "\n".join(kb.get(d, "") for d in docs) + "\n" + msg
             res = check_grounding(ref, cited)
+            if res["derived"]:
+                flag(g, "reference-derived-number", f"reference states {res['derived']}, which is not in the cited docs "
+                                                    f"but is a sum or difference of other numbers in them", "check")
             if res["unsupported"]:
                 in_kb = check_grounding(ref, whole_kb + "\n" + msg)
                 if in_kb["unsupported"]:

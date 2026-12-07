@@ -401,3 +401,67 @@ def correctness_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
     return {"n": n, "correct": correct, "rate": _ratio(correct, n),
             "mean_fact_recall": round(recall_sum / n, 3) if n else None,
             "polarity_match_rate": _ratio(polarity_ok, n), "failures": failures}
+
+
+def is_provider_error(record: dict) -> bool:
+    """Every model call for this message failed (e.g. OpenRouter 429), so the reply is the fallback.
+    Older records have no provider_error field; for them, look at the trace."""
+    if "provider_error" in record:
+        return bool(record["provider_error"])
+    trace = record.get("trace") or []
+    return bool(trace) and all(span.get("error") for span in trace)
+
+
+def _tri(value) -> str:
+    return "null" if value is None else str(value).lower()
+
+
+def bot_answerable(record: dict):
+    """What the bot did, as a kb_answerable value: True answered, False refused, None no question.
+    The baseline has no status, so its reply text decides between True and False."""
+    status = record.get("status")
+    if status is not None:
+        return {"answered": True, "not_in_kb": False, "no_question": None}.get(status)
+    return not is_refusal(record)
+
+
+def answerable_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
+    """Label vs bot kb_answerable as a table of counts: table[label][bot]."""
+    keys = ("true", "false", "null")
+    table = {label: {bot: 0 for bot in keys} for label in keys}
+    disagree = []
+    for r in records:
+        label, bot = _tri(gold[r["id"]]["kb_answerable"]), _tri(bot_answerable(r))
+        table[label][bot] += 1
+        if label != bot:
+            disagree.append({"id": r["id"], "label": label, "bot": bot})
+    agree = len(records) - len(disagree)
+    return {"n": len(records), "agree": agree, "rate": _ratio(agree, len(records)),
+            "table": table, "disagreements": disagree}
+
+
+def citation_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
+    """Answers to questions that have gold kb_doc_ids: does the bot cite at least one of them?
+    Records without kb_doc_ids (the baseline does not cite) are not scored."""
+    n = hit = 0
+    misses = []
+    for r in records:
+        cited = r.get("kb_doc_ids")
+        expected = set(gold[r["id"]].get("kb_doc_ids") or [])
+        if not cited or not expected:
+            continue
+        n += 1
+        if expected & set(cited):
+            hit += 1
+        else:
+            misses.append({"id": r["id"], "cited": cited, "gold": sorted(expected)})
+    return {"n": n, "hit": hit, "rate": _ratio(hit, n), "misses": misses}
+
+
+def script_detection_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
+    """Did the bot predict the label's expected_reply_script (latin, devanagari or either)?"""
+    scored = [r for r in records if "expected_reply_script" in r]
+    misses = [{"id": r["id"], "label": gold[r["id"]]["expected_reply_script"], "bot": r["expected_reply_script"]}
+              for r in scored if r["expected_reply_script"] != gold[r["id"]]["expected_reply_script"]]
+    match = len(scored) - len(misses)
+    return {"n": len(scored), "match": match, "rate": _ratio(match, len(scored)), "misses": misses}

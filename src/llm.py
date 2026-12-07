@@ -10,10 +10,11 @@ from src.tracing import Span, price_cost
 
 
 class LLM:
+    """OpenRouter client. SDK retries are off (max_retries=0) so no request goes untraced;
+    the fallback model is tried here instead, as its own traced call."""
+
     def __init__(self, cfg: Settings | None = None) -> None:
         self.cfg = cfg or settings()
-        # max_retries=0: the SDK would otherwise retry silently, hiding extra requests
-        # (and latency) from the trace. Fallback is handled here instead, visibly.
         self._client = OpenAI(api_key=self.cfg.api_key, base_url=OPENROUTER_BASE_URL,
                               timeout=self.cfg.timeout_s, max_retries=0)
 
@@ -36,7 +37,7 @@ class LLM:
             t0 = time.perf_counter()
             try:
                 resp = self._client.chat.completions.create(**kwargs)
-            except Exception as e:  # network, 4xx/5xx, timeout: try the next model
+            except Exception as e:
                 span.latency_s = round(time.perf_counter() - t0, 3)
                 span.error = f"{type(e).__name__}: {str(e)[:200]}"
                 spans.append(span)

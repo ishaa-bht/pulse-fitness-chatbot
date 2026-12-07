@@ -1,0 +1,133 @@
+"""The reply engine: at most one model call per message.
+
+    message
+      -> reply language (no model)
+      -> lead fields: phone, name, branch (no model)
+      -> no question? template reply (no model)
+      -> BM25 search, top chunks + the contact chunk
+      -> one model call: JSON {status, reply, citations}
+      -> checks: valid JSON, every number found in the chunks; otherwise a safe fallback
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+from extraction import extract_leads
+from retrieval.bm25 import BM25Index, load_index
+from src.guards import check, parse_reply
+from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, reply_language, script_of
+from src.llm import LLM, LLMError
+from src.router import needs_answer, template_reply
+
+ROOT = Path(__file__).resolve().parent.parent
+SYSTEM_PROMPT = (ROOT / "prompts" / "system.txt").read_text(encoding="utf-8")
+CONTACT_DOC = "25-contact.md"
+HISTORY_TURNS = 2
+HISTORY_CHARS = 300
+
+LANGUAGE_NAMES = {
+    ENGLISH: "English",
+    NEPALI_DEVANAGARI: "Nepali, in Devanagari script",
+    NEPALI_ROMAN: "Nepali, written in English letters (romanized Nepali, like the customer)",
+}
+
+FALLBACK = {
+    ENGLISH: "Sorry, I can't confirm that right now. Please contact support@pulsefitness.com.np "
+             "or WhatsApp 9801122334 (Monday to Friday, 09:00 to 18:00).",
+    NEPALI_DEVANAGARI: "माफ गर्नुहोस्, म अहिले यो पक्का गर्न सक्दिन। कृपया support@pulsefitness.com.np "
+                       "वा ह्वाट्सएप ९८०११२२३३४ मा सम्पर्क गर्नुहोस् (सोमबारदेखि शुक्रबार, ०९:०० देखि १८:००)।",
+    NEPALI_ROMAN: "Maaf garnus, ma ahile yo pakka garna sakdina. Kripaya support@pulsefitness.com.np "
+                  "wa WhatsApp 9801122334 ma sampark garnus (Somabar dekhi Sukrabar, 09:00 dekhi 18:00).",
+}
+
+
+def cited_docs(chunk_ids: list[str]) -> list[str]:
+    """KB file names from chunk ids, in order, without repeats: '04-pricing.md#1' -> '04-pricing.md'."""
+    docs = []
+    for chunk_id in chunk_ids:
+        doc = chunk_id.split("#")[0]
+        if doc not in docs:
+            docs.append(doc)
+    return docs
+
+
+class Engine:
+    def __init__(self, llm: LLM | None = None, index: BM25Index | None = None, top_k: int = 5) -> None:
+        self.llm = llm or LLM()
+        self.index = index or load_index()
+        self.top_k = top_k
+        profile = json.loads((ROOT / "business_profile.json").read_text(encoding="utf-8"))
+        self.business_numbers = profile["business_contact_numbers"]
+        self.contact_chunks = [c for c in self.index.chunks if c.doc == CONTACT_DOC]
+
+    def handle(self, message: str, history: list[dict] | None = None) -> dict:
+        start = time.perf_counter()
+        history = history or []
+        language = reply_language(message)
+        leads = extract_leads(message, history, self.business_numbers)
+        result = {"language": language, "lead_fields": leads, "context": [], "retrieved": [],
+                  "citations": [], "sources": [], "trace": [], "checks": None}
+
+        if not needs_answer(message, leads):
+            result.update(route="template", status="no_question", reply=template_reply(language, leads))
+            return self.finish(result, start)
+
+        chunks = self.search(message)
+        result["context"] = [{"id": c.id, "text": c.text} for c in chunks]
+        result["retrieved"] = [c.id for c in chunks]
+
+        messages = [{"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": self.build_prompt(message, history, chunks, language, leads)}]
+        try:
+            raw, spans = self.llm.complete(messages, step="reply", json_mode=True, max_tokens=800)
+        except LLMError as error:
+            result["trace"] = [asdict(s) for s in error.spans]
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            return self.finish(result, start)
+        result["trace"] = [asdict(s) for s in spans]
+
+        answer = parse_reply(raw)
+        if answer is None:
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            return self.finish(result, start)
+
+        context_text = message + "\n" + "\n".join(c.text for c in chunks)
+        checks = check(answer["reply"], context_text, script_of(language))
+        result["checks"] = checks
+        if not checks["grounded"]:
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            return self.finish(result, start)
+
+        known_ids = {c.id for c in chunks}
+        citations = [cid for cid in answer["citations"] if cid in known_ids]
+        result.update(route="model", status=answer["status"], reply=answer["reply"].strip(),
+                      citations=citations, sources=cited_docs(citations))
+        return self.finish(result, start)
+
+    def search(self, message: str) -> list:
+        chunks = [hit.chunk for hit in self.index.search(message, k=self.top_k)]
+        for contact in self.contact_chunks:
+            if contact not in chunks:
+                chunks.append(contact)
+        return chunks
+
+    def build_prompt(self, message: str, history: list[dict], chunks: list, language: str, leads: dict) -> str:
+        recent = history[-HISTORY_TURNS:]
+        history_text = "\n".join(f"{turn['role']}: {turn['text'][:HISTORY_CHARS]}" for turn in recent) or "(none)"
+        chunk_text = "\n\n".join(f"[{c.id}]\n{c.text}" for c in chunks)
+        return (
+            f"Reply in: {LANGUAGE_NAMES[language]}\n"
+            f"Customer phone known: {'yes' if leads.get('phone') else 'no'}\n\n"
+            f"Recent conversation:\n{history_text}\n\n"
+            f"Knowledge base chunks:\n{chunk_text}\n\n"
+            f"Customer message:\n{message}"
+        )
+
+    @staticmethod
+    def finish(result: dict, start: float) -> dict:
+        result["latency_s"] = round(time.perf_counter() - start, 3)
+        return result

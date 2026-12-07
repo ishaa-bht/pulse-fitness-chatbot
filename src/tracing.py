@@ -1,12 +1,16 @@
+"""Per-call tracing: one span per provider call, with tokens, cost and latency.
+
+The baseline and the new engine are both measured with this, so their numbers compare.
+PRICES (USD per 1M tokens, from OpenRouter on 2026-12-07) are only used when a response has
+no billed cost, e.g. mock runs.
+"""
+
 from __future__ import annotations
 
 import math
 import statistics
 from dataclasses import asdict, dataclass, field
 
-# USD per 1M tokens (input, output), from OpenRouter's /api/v1/models on 2026-12-07.
-# Used only when the response carries no billed cost (mock runs). Real runs use the cost
-# OpenRouter reports per request.
 PRICES = {
     "openai/gpt-4o": (2.50, 10.00),
     "openai/gpt-4o-mini": (0.15, 0.60),
@@ -29,14 +33,14 @@ class Span:
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float | None = None
-    cost_source: str = "none"          # provider | price_table | none
+    cost_source: str = "none"
     latency_s: float = 0.0
-    upstream: str | None = None        # which provider OpenRouter routed to
+    upstream: str | None = None
     prompt_chars: int = 0
     output: str = ""
-    reasoning_tokens: int = 0          # hidden "thinking" tokens, billed as output
-    attempt: str = "primary"           # primary | fallback
-    error: str | None = None           # set when the call failed (it may still be billed)
+    reasoning_tokens: int = 0
+    attempt: str = "primary"
+    error: str | None = None
 
 
 @dataclass

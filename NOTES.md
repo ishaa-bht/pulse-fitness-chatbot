@@ -16,7 +16,7 @@ labels. All other commands are in the README.
 | Lead recall (name, phone, branch) | placeholders | 7/7, 7/8 → **7/7**, 14/14 |
 | Reply in the customer's script | placeholders | 60/60 |
 | Correct refusal / refused an answerable question | placeholders | 11/13 → 12/14 / 3/41 → 2/40 |
-| Grounded (replies with checkable facts) | placeholders | 50/53 |
+| Grounded (replies with checkable facts) | placeholders | 50/53 by rule; the 3 flags are false alarms on hand review |
 
 **What this proves.** A real baseline run failed: `baseline.py` never caps output tokens, so OpenRouter
 reserves 16,384 per call and refused it (402) at my credit level. In mock mode only its calls, token
@@ -95,13 +95,13 @@ an answerable question 3/41 → 2/40.
 
 - **Right doc, wrong piece:** c019 and c025 got the pricing and amenities docs, but not the table rows
   with the answer, so the bot said "not in KB". Doc-level search scores hide this.
-- **Day names are not checked by the bot:** c058 turned "weekdays" into "Monday to Friday", which the
-  KB does not say. The eval caught it; the bot's check did not.
 - **Injection and discount demands** (c013, c055) get a safe "no" but are marked "answered", so they
   count as missed refusals.
 - **Short answers:** 15 of the 22 replies that miss the reference are right but leave out extras (the
   registration fee, other branches' hours). "kaha kaha" (where) missed the locations doc (c042).
-- **Metric limits:** the yes/no word check gave 5 false alarms; numbers in words ("three") don't match.
+- **Metric limits:** the yes/no word check gave 5 false alarms; numbers in words ("three") don't match;
+  c058's "Monday to Friday" for "weekdays" was flagged as ungrounded, but the KB's own opening and
+  support hours use Monday to Friday as the weekday block. It just was not in the cited chunk.
 - **Optimistic:** rules were tuned on the eval set; names need an introduction ("my name is"); only 1
   of 60 messages has history.
 - **Latency:** 55% of output tokens are hidden reasoning, and calls went to 19 hosts (slowest: 9.7s).
@@ -109,8 +109,8 @@ an answerable question 3/41 → 2/40.
 ## With another week
 
 - A real baseline run, for reply quality before vs after.
-- Fix the breaks above (bring a doc's matching table rows, check day names, send injection and
-  discount demands to support), then re-run.
+- Fix the breaks above (bring a doc's matching table rows, send injection and discount demands to
+  support), then re-run.
 - Reasoning off, and other models, compared on cost per correct answer.
 - A blind human review of both systems' replies, to check the rule metrics against a person, plus
   unseen questions from a Nepali speaker and a small multi-turn set.

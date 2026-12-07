@@ -29,8 +29,6 @@ from src.tracing import Span, Trace, price_cost
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Each baseline prompt template starts with fixed text. Match on that (up to the first
-# placeholder) to name the step.
 def _prefix(template: str) -> str:
     return template.split("\n", 1)[0].split("%", 1)[0]
 
@@ -63,7 +61,6 @@ def instrument(provider: baseline.Provider, trace_holder: dict, price_model: str
         span.latency_s = round(time.perf_counter() - t0, 3)
         span.output = out
         if provider.mock:
-            # Same estimate baseline.py itself uses: chars/4 in, flat 40 out.
             span.input_tokens = baseline._approx_tokens(prompt)
             span.output_tokens = 40
             span.model = f"mock (priced as {price_model})"
@@ -82,7 +79,6 @@ def instrument(provider: baseline.Provider, trace_holder: dict, price_model: str
 
         def traced_create(*args, **kwargs):
             if on_openrouter:
-                # Ask OpenRouter to include the billed cost in the response.
                 kwargs.setdefault("extra_body", {})["usage"] = {"include": True}
             resp = original_create(*args, **kwargs)
             fill_usage(trace_holder["current"], resp)
@@ -116,7 +112,7 @@ def git_rev() -> str:
 def generate(mock: bool, limit: int = 0, out_dir: str = "results", price_as: str = "openai/gpt-4o") -> Path:
     """Run the baseline over the eval set. Writes <prefix>_outputs.jsonl and <prefix>_run.json."""
     if not mock:
-        use_openrouter_for_baseline()   # same OPENROUTER_API_KEY; model = BASELINE_MODEL
+        use_openrouter_for_baseline()
 
     provider = baseline.Provider(mock=mock)
     holder: dict = {"trace": None, "current": None}
@@ -155,7 +151,6 @@ def generate(mock: bool, limit: int = 0, out_dir: str = "results", price_as: str
         "git": git_rev(),
         "time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "python": platform.python_version(),
-        # Our per-call token counts must add up to the baseline's own lump sum per message.
         "check_tokens_match_baseline": all(
             sum(s["input_tokens"] + s["output_tokens"] for s in r["trace"]) == r["total_tokens"] for r in records),
     }

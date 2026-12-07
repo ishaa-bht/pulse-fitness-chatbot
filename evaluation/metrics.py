@@ -19,8 +19,6 @@ _LATIN_LETTER = re.compile(r"[A-Za-z]")
 _DOC_ID = re.compile(r"[\w\-]+\.md")
 
 
-# ---------------------------------------------------------------- normalisation
-
 def _empty(v) -> bool:
     return v is None or (isinstance(v, str) and v.strip().lower() in ("", "null", "none", "n/a"))
 
@@ -29,7 +27,7 @@ def norm_phone(v) -> str | None:
     if _empty(v):
         return None
     digits = re.sub(r"\D", "", str(v).translate(_DEVA_DIGITS))
-    if len(digits) == 13 and digits.startswith("977"):   # +977 country code
+    if len(digits) == 13 and digits.startswith("977"):
         digits = digits[3:]
     return digits or None
 
@@ -54,8 +52,6 @@ def norm_branch(v) -> str | None:
 
 NORMALISERS = {"name": norm_name, "phone": norm_phone, "preferred_branch": norm_branch}
 
-
-# ---------------------------------------------------------------- lead fields
 
 def _ratio(a: int, b: int) -> float | None:
     return round(a / b, 3) if b else None
@@ -82,8 +78,8 @@ def lead_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
                 fp += 1; spurious_ids.append(r["id"])
         prec, rec = _ratio(tp, tp + fp), _ratio(tp, tp + fn)
         if prec is None and rec is None:
-            f1 = None                      # nothing expected, nothing predicted
-        elif not prec or not rec:          # e.g. gold has values but nothing was predicted
+            f1 = None
+        elif not prec or not rec:
             f1 = 0.0
         elif prec + rec == 0:
             f1 = 0.0
@@ -93,8 +89,6 @@ def lead_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
                   "wrong_ids": wrong_ids, "missed_ids": missed_ids, "spurious_ids": spurious_ids}
     return out
 
-
-# ---------------------------------------------------------------- script match
 
 def script_of(text: str) -> str:
     deva, latin = len(_DEVA_LETTER.findall(text or "")), len(_LATIN_LETTER.findall(text or ""))
@@ -114,8 +108,6 @@ def script_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
             misses.append({"id": r["id"], "expected": expected, "got": got})
     return {"n": len(records), "match": ok, "rate": _ratio(ok, len(records)), "misses": misses}
 
-
-# ---------------------------------------------------------------- retrieval
 
 def doc_ids(retrieved: list[str]) -> list[str]:
     """Doc ids from retrieved entries like '[04-membership-pricing.md#2]' or plain ids, in rank order."""
@@ -145,8 +137,6 @@ def retrieval_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
             "any_hit_rate": _ratio(any_hit, n), "all_hit_rate": _ratio(all_hit, n), "miss_ids": misses}
 
 
-# ---------------------------------------------------------------- slices
-
 def slices(records: list[dict], gold: dict[str, dict]) -> dict[str, list[dict]]:
     """Named subsets: by lang_mode and by tags worth looking at separately."""
     out: dict[str, list[dict]] = {}
@@ -159,10 +149,6 @@ def slices(records: list[dict], gold: dict[str, dict]) -> dict[str, list[dict]]:
     return dict(sorted(out.items()))
 
 
-# ---------------------------------------------------------------- refusal
-
-# A refusal says the bot does not know / cannot answer. A negative fact ("No, there is no
-# steam room") is an answer, not a refusal, so these phrases are about knowledge, not absence.
 _REFUSAL = re.compile("|".join([
     r"\b(?:i|we) (?:do not|don't|dont) (?:know|have (?:that|this|any|the|specific|enough|information|details))",
     r"\b(?:no|not have|don't have|do not have) (?:any )?(?:information|details|data)\b",
@@ -175,7 +161,11 @@ _REFUSAL = re.compile("|".join([
 
 
 def is_refusal(record: dict) -> bool:
-    """Engine records carry a structured status; baseline text goes through the phrase list."""
+    """Engine records carry a structured status; baseline text goes through the phrase list.
+
+    The phrases are about not knowing, not about absence: "No, there is no steam room" is an
+    answer (a negative fact), not a refusal.
+    """
     status = record.get("status")
     if status is not None:
         return status == "not_in_kb"
@@ -199,10 +189,6 @@ def refusal_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
     }
 
 
-# ---------------------------------------------------------------- checkable facts
-# Groundedness is checked on the facts a customer could act on and a model could invent:
-# numbers (prices, percentages, counts), times, days and branch names.
-
 _BRANCHES = {"thamel": ["thamel", "थमेल"], "baluwatar": ["baluwatar", "बालुवाटार"],
              "jhamsikhel": ["jhamsikhel", "jhamshikhel", "झम्सिखेल", "झमसिखेल"]}
 _DAYS = {"sun": ["sunday", "sun", "आइतबार", "aaitabar", "aitabar", "aaitabaar"],
@@ -212,10 +198,9 @@ _DAYS = {"sun": ["sunday", "sun", "आइतबार", "aaitabar", "aitabar", "
          "thu": ["thursday", "thu", "thur", "thurs", "बिहीबार", "bihibar", "bihibaar"],
          "fri": ["friday", "fri", "शुक्रबार", "sukrabar", "shukrabar"],
          "sat": ["saturday", "sat", "शनिबार", "sanibar", "shanibar"]}
-# Matching rules: Devanagari names as substrings, because Nepali attaches suffixes
-# ('आइतबारदेखि'). Latin names need a word start ('thamelma' still matches), and short
-# ones need a word end too ('sat' must not match 'satisfied').
 def _name_rx(names: list[str]) -> re.Pattern:
+    """Devanagari names match as substrings (Nepali adds suffixes: 'आइतबारदेखि'). Latin names need a
+    word start ('thamelma' matches); short ones also a word end ('sat' must not match 'satisfied')."""
     parts = []
     for n in names:
         if not n.isascii():
@@ -308,14 +293,24 @@ def check_grounding(reply: str, context: str) -> dict:
             "grounded": not unsupported}
 
 
+GIVEN_IN_PROMPT = "Branches: Thamel, Baluwatar, Jhamsikhel."
+
+
 def context_text(record: dict, gold_rec: dict, kb: dict[str, str]) -> str:
-    """Text the reply may rely on: retrieved/cited chunks, plus the customer's own words.
+    """Text the reply may rely on: retrieved/cited chunks, the customer's own words, the branch
+    names (both systems' prompts name the three branches), and the customer's phone number as
+    labelled (so 'we will call you on 9841234567' is grounded even when the customer wrote the
+    number in words).
 
     Engine records carry chunk text in `context` (and `citations`); baseline records only name
     chunks as '[doc.md#i]', which are rebuilt with baseline.chunk so the text is exactly what
     the baseline model saw.
     """
-    parts = [gold_rec["message"]] + [h["text"] for h in gold_rec.get("history") or [] if h["role"] == "customer"]
+    parts = [gold_rec["message"], GIVEN_IN_PROMPT]
+    parts += [h["text"] for h in gold_rec.get("history") or [] if h["role"] == "customer"]
+    customer_phone = norm_phone((gold_rec.get("expected_lead_fields") or {}).get("phone"))
+    if customer_phone:
+        parts.append(customer_phone)
     if record.get("context") is not None:
         ctx = record["context"]
         cited = record.get("citations")
@@ -359,8 +354,6 @@ def grounding_metrics(records: list[dict], gold: dict[str, dict], kb: dict[str, 
             "rate": _ratio(grounded, with_facts), "failures": failures}
 
 
-# ---------------------------------------------------------------- correctness vs reference
-
 _NEG = re.compile(r"\b(?:no|not|don't|doesn't|isn't|aren't|cannot|can't|never|without)\b|n't\b"
                   r"|छैन|छैनन्|हुँदैन|मिल्दैन|सकिँदैन|सकिदैन|पाइँदैन|पाइदैन|बन्द"
                   r"|\b(?:chaina|chhaina|chhainan|hudaina|huddaina|mildaina|milnna|milena|paidaina|banda)\b",
@@ -389,7 +382,6 @@ def correctness_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
         reply = r.get("reply") or ""
         ref_f = facts(ref)
         got = facts(reply)
-        # a fact counts as present if it matches, with the same 12h tolerance for times
         def present(f):
             if f in got:
                 return True

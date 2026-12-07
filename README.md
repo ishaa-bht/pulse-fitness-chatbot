@@ -9,6 +9,19 @@ and setup.
 
 **Time cap: 5 hours.**
 
+## This solution
+
+Decisions, results and limits are in [NOTES.md](NOTES.md); eval output is in `results/`.
+
+```bash
+pip install -r requirements.txt                          # then put OPENROUTER_API_KEY in .env
+python -m evaluation.eval --system engine --live         # run and score the engine on all 60 messages
+python -m evaluation.eval --system baseline_mock --live  # score the baseline in mock mode (no key)
+python -m evaluation.compare                             # before/after table: results/comparison.md
+python main.py                                           # chat with the engine
+pytest                                                   # tests
+```
+
 ---
 
 ## Setup

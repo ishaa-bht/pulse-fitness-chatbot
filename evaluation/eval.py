@@ -29,6 +29,8 @@ def load_gold(labels: str) -> dict[str, dict]:
         if not CORRECTIONS.exists():
             sys.exit(f"--labels corrected needs {CORRECTIONS.relative_to(ROOT)} (written by the label audit)")
         for cid, fix in json.loads(CORRECTIONS.read_text(encoding="utf-8")).items():
+            if fix.get("status") != "approved":
+                continue
             for key, value in fix.get("set", {}).items():
                 if key == "expected_lead_fields":
                     gold[cid][key] = {**gold[cid][key], **value}

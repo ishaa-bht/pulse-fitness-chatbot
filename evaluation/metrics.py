@@ -98,6 +98,8 @@ def script_of(text: str) -> str:
 
 
 def script_metrics(records: list[dict], gold: dict[str, dict]) -> dict:
+    """Over records with a reply; a null reply (no KB answer) has no script to check."""
+    records = [r for r in records if r.get("reply") is not None]
     ok, misses = 0, []
     for r in records:
         expected = gold[r["id"]]["expected_reply_script"]

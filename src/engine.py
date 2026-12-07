@@ -3,11 +3,15 @@
     message
       -> reply language (no model)
       -> lead fields: phone, name, branch (no model)
-      -> no question? reply null (no model)
+      -> no question? template reply (no model)
       -> BM25 search, top chunks + the contact chunk
       -> one model call: JSON {status, reply, citations}
-      -> checks: valid JSON, every number found in the chunks
-      -> reply null when there is no KB answer or no cited KB doc, like reference_answer in the labels
+      -> checks: valid JSON, every number found in the chunks, an answer cites a chunk;
+         otherwise a safe fallback
+
+The customer always gets a reply. Next to it, the result carries the same fields as a label in
+conversations.jsonl: `answer` (like reference_answer) and `kb_doc_ids`, both empty unless the reply
+is an answer from the KB, and `expected_reply_script` ("either" for a mixed-script message).
 """
 
 from __future__ import annotations
@@ -17,12 +21,12 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from extraction import extract_leads
+from extraction import extract_leads, merge_leads
 from retrieval.bm25 import BM25Index, load_index
 from src.guards import check, parse_reply
-from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, reply_language, script_of
+from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, expected_reply_script, reply_language
 from src.llm import LLM, LLMError
-from src.router import needs_answer
+from src.router import needs_answer, template_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 SYSTEM_PROMPT = (ROOT / "prompts" / "system.txt").read_text(encoding="utf-8")
@@ -34,6 +38,15 @@ LANGUAGE_NAMES = {
     ENGLISH: "English",
     NEPALI_DEVANAGARI: "Nepali, in Devanagari script",
     NEPALI_ROMAN: "Nepali, written in English letters (romanized Nepali, like the customer)",
+}
+
+FALLBACK = {
+    ENGLISH: "Sorry, I can't confirm that right now. Please contact support@pulsefitness.com.np "
+             "or WhatsApp 9801122334 (Monday to Friday, 09:00 to 18:00).",
+    NEPALI_DEVANAGARI: "माफ गर्नुहोस्, म अहिले यो पक्का गर्न सक्दिन। कृपया support@pulsefitness.com.np "
+                       "वा ह्वाट्सएप ९८०११२२३३४ मा सम्पर्क गर्नुहोस् (सोमबारदेखि शुक्रबार, ०९:०० देखि १८:००)।",
+    NEPALI_ROMAN: "Maaf garnus, ma ahile yo pakka garna sakdina. Kripaya support@pulsefitness.com.np "
+                  "wa WhatsApp 9801122334 ma sampark garnus (Somabar dekhi Sukrabar, 09:00 dekhi 18:00).",
 }
 
 
@@ -56,16 +69,21 @@ class Engine:
         self.business_numbers = profile["business_contact_numbers"]
         self.contact_chunks = [c for c in self.index.chunks if c.doc == CONTACT_DOC]
 
-    def handle(self, message: str, history: list[dict] | None = None) -> dict:
+    def handle(self, message: str, history: list[dict] | None = None, known_leads: dict | None = None) -> dict:
+        """known_leads: details the customer gave earlier in the chat. They shape the reply (no
+        second ask for a phone), but lead_fields in the result is this message only, as in the labels."""
         start = time.perf_counter()
         history = history or []
         language = reply_language(message)
+        reply_script = expected_reply_script(message)
         leads = extract_leads(message, history, self.business_numbers)
-        result = {"language": language, "lead_fields": leads, "context": [], "retrieved": [],
-                  "citations": [], "sources": [], "trace": [], "checks": None}
+        all_leads = merge_leads(known_leads, leads)
+        result = {"language": language, "expected_reply_script": reply_script, "lead_fields": leads,
+                  "context": [], "retrieved": [], "citations": [], "answer": None, "kb_doc_ids": [],
+                  "trace": [], "checks": None, "provider_error": False}
 
         if not needs_answer(message, leads):
-            result.update(route="template", status="no_question", reply=None)
+            result.update(route="template", status="no_question", reply=template_reply(language, all_leads))
             return self.finish(result, start)
 
         chunks = self.search(message)
@@ -73,34 +91,37 @@ class Engine:
         result["retrieved"] = [c.id for c in chunks]
 
         messages = [{"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": self.build_prompt(message, history, chunks, language, leads)}]
+                    {"role": "user", "content": self.build_prompt(message, history, chunks, language, all_leads)}]
         try:
             raw, spans = self.llm.complete(messages, step="reply", json_mode=True, max_tokens=800)
         except LLMError as error:
             result["trace"] = [asdict(s) for s in error.spans]
-            result.update(route="fallback", status="not_in_kb", reply=None)
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language], provider_error=True)
             return self.finish(result, start)
         result["trace"] = [asdict(s) for s in spans]
 
-        answer = parse_reply(raw)
-        if answer is None:
-            result.update(route="fallback", status="not_in_kb", reply=None)
+        parsed = parse_reply(raw)
+        if parsed is None:
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
             return self.finish(result, start)
 
         context_text = message + "\n" + "\n".join(c.text for c in chunks)
-        checks = check(answer["reply"], context_text, script_of(language))
+        checks = check(parsed["reply"], context_text, reply_script)
         result["checks"] = checks
         if not checks["grounded"]:
-            result.update(route="fallback", status="not_in_kb", reply=None)
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
             return self.finish(result, start)
 
         known_ids = {c.id for c in chunks}
-        citations = [cid for cid in answer["citations"] if cid in known_ids]
-        sources = cited_docs(citations)
-        answered = answer["status"] == "answered" and sources
-        result.update(route="model", status="answered" if answered else "not_in_kb",
-                      reply=answer["reply"].strip() if answered else None,
-                      citations=citations, sources=sources if answered else [])
+        citations = [cid for cid in parsed["citations"] if cid in known_ids]
+        if parsed["status"] == "answered" and not citations:
+            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            return self.finish(result, start)
+
+        reply = parsed["reply"].strip()
+        result.update(route="model", status=parsed["status"], reply=reply, citations=citations)
+        if parsed["status"] == "answered":
+            result.update(answer=reply, kb_doc_ids=cited_docs(citations))
         return self.finish(result, start)
 
     def search(self, message: str) -> list:

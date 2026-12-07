@@ -70,14 +70,14 @@
         "n": 15,
         "any": 15,
         "all": 11,
-        "chars": 23414,
+        "chars": 23663,
         "misses": []
       },
       "ne_deva": {
         "n": 12,
         "any": 11,
         "all": 7,
-        "chars": 13867,
+        "chars": 14136,
         "misses": [
           "c035"
         ]
@@ -86,7 +86,7 @@
         "n": 10,
         "any": 9,
         "all": 6,
-        "chars": 14702,
+        "chars": 15406,
         "misses": [
           "c042"
         ]
@@ -102,7 +102,7 @@
         "n": 40,
         "any": 38,
         "all": 27,
-        "chars": 56588,
+        "chars": 57810,
         "misses": [
           "c035",
           "c042"
@@ -117,14 +117,14 @@
         "n": 15,
         "any": 15,
         "all": 12,
-        "chars": 30522,
+        "chars": 30236,
         "misses": []
       },
       "ne_deva": {
         "n": 12,
         "any": 11,
         "all": 8,
-        "chars": 18375,
+        "chars": 18294,
         "misses": [
           "c035"
         ]
@@ -149,7 +149,7 @@
         "n": 40,
         "any": 38,
         "all": 30,
-        "chars": 74022,
+        "chars": 73655,
         "misses": [
           "c035",
           "c042"
@@ -164,21 +164,21 @@
         "n": 15,
         "any": 15,
         "all": 12,
-        "chars": 39104,
+        "chars": 38527,
         "misses": []
       },
       "ne_deva": {
         "n": 12,
         "any": 12,
         "all": 9,
-        "chars": 22213,
+        "chars": 22005,
         "misses": []
       },
       "ne_latin": {
         "n": 10,
         "any": 9,
         "all": 7,
-        "chars": 23890,
+        "chars": 23067,
         "misses": [
           "c042"
         ]
@@ -194,7 +194,7 @@
         "n": 40,
         "any": 39,
         "all": 31,
-        "chars": 92393,
+        "chars": 90785,
         "misses": [
           "c042"
         ]

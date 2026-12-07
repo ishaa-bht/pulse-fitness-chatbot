@@ -83,6 +83,7 @@ CONCEPTS = {
                   "उपकरण", "मेसिन", "ट्रेडमिल"],
 }
 
+BRANCH_CONCEPTS = {"thamel", "baluwatar", "jhamsikhel"}
 VARIANT_TO_CONCEPT = {}
 
 
@@ -97,7 +98,7 @@ def trim(word: str) -> str:
             return word[:-3] + "y"
         if len(word) > 4 and word.endswith(("sses", "ches", "shes", "xes")):
             return word[:-2]
-        if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us")):
             return word[:-1]
         return word
     for suffix in NEPALI_SUFFIXES:
@@ -134,4 +135,6 @@ def terms(text: str) -> list[str]:
         concept = VARIANT_TO_CONCEPT.get(word)
         if concept:
             result.append("@" + concept)
+        if concept in BRANCH_CONCEPTS:
+            result.append("@branch")
     return result

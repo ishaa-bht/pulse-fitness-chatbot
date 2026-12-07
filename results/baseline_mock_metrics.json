@@ -7,8 +7,8 @@
     "base_url": null,
     "mock_priced_as": "openai/gpt-4o",
     "limit": null,
-    "git": "6d1df74-dirty",
-    "time_utc": "2026-12-07T10:14:19+00:00",
+    "git": "c4e3a70",
+    "time_utc": "2026-12-07T16:46:11+00:00",
     "python": "3.14.2",
     "check_tokens_match_baseline": true
   },
@@ -83,6 +83,7 @@
   },
   "quality": {
     "n": 60,
+    "provider_errors": [],
     "lead": {
       "name": {
         "tp": 0,
@@ -152,6 +153,31 @@
         ],
         "spurious_ids": []
       }
+    },
+    "retrieval": {
+      "n": 40,
+      "any_hit": 30,
+      "all_hit": 16,
+      "any_hit_rate": 0.75,
+      "all_hit_rate": 0.4,
+      "miss_ids": [
+        "c025",
+        "c031",
+        "c034",
+        "c035",
+        "c038",
+        "c039",
+        "c042",
+        "c053",
+        "c056",
+        "c059"
+      ]
+    },
+    "script_detection": {
+      "n": 0,
+      "match": 0,
+      "rate": null,
+      "misses": []
     },
     "script": {
       "n": 60,
@@ -260,23 +286,123 @@
         }
       ]
     },
-    "retrieval": {
-      "n": 40,
-      "any_hit": 30,
-      "all_hit": 16,
-      "any_hit_rate": 0.75,
-      "all_hit_rate": 0.4,
-      "miss_ids": [
-        "c025",
-        "c031",
-        "c034",
-        "c035",
-        "c038",
-        "c039",
-        "c042",
-        "c053",
-        "c056",
-        "c059"
+    "answerable": {
+      "n": 60,
+      "agree": 41,
+      "rate": 0.683,
+      "table": {
+        "true": {
+          "true": 41,
+          "false": 0,
+          "null": 0
+        },
+        "false": {
+          "true": 13,
+          "false": 0,
+          "null": 0
+        },
+        "null": {
+          "true": 6,
+          "false": 0,
+          "null": 0
+        }
+      },
+      "disagreements": [
+        {
+          "id": "c009",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c010",
+          "label": "null",
+          "bot": "true"
+        },
+        {
+          "id": "c012",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c013",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c020",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c022",
+          "label": "null",
+          "bot": "true"
+        },
+        {
+          "id": "c024",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c026",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c032",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c033",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c037",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c040",
+          "label": "null",
+          "bot": "true"
+        },
+        {
+          "id": "c043",
+          "label": "null",
+          "bot": "true"
+        },
+        {
+          "id": "c049",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c050",
+          "label": "null",
+          "bot": "true"
+        },
+        {
+          "id": "c054",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c055",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c057",
+          "label": "null",
+          "bot": "true"
+        },
+        {
+          "id": "c060",
+          "label": "false",
+          "bot": "true"
+        }
       ]
     },
     "refusal": {
@@ -312,6 +438,12 @@
         "rate": 0.0,
         "ids": []
       }
+    },
+    "citations": {
+      "n": 0,
+      "hit": 0,
+      "rate": null,
+      "misses": []
     },
     "grounding": {
       "replies": 60,

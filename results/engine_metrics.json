@@ -1,0 +1,586 @@
+{
+  "run": {
+    "system": "engine",
+    "name": "engine",
+    "mode": "real",
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "fallback_model": "deepseek/deepseek-v4.1-flash",
+    "top_k": 5,
+    "ids": "all",
+    "provider_errors": [],
+    "git": "c4e3a70",
+    "time_utc": "2026-12-07T16:38:20+00:00",
+    "python": "3.14.2"
+  },
+  "labels": "original",
+  "cost_latency": {
+    "messages": 60,
+    "calls": {
+      "total": 54,
+      "per_message": 0.9,
+      "distribution": {
+        "0": 6,
+        "1": 54
+      }
+    },
+    "tokens": {
+      "input": 75952,
+      "output": 13856,
+      "per_message": 1496.8
+    },
+    "cost_usd": {
+      "total": 0.013896,
+      "per_message": 0.000232,
+      "source": [
+        "provider"
+      ]
+    },
+    "latency_s": {
+      "mean": 2.706,
+      "p95": 6.107
+    },
+    "by_step": {
+      "reply": {
+        "calls": 54,
+        "input_tokens": 75952,
+        "output_tokens": 13856,
+        "cost_usd": 0.013896,
+        "latency_mean_s": 3.006,
+        "latency_p95_s": 7.037
+      }
+    }
+  },
+  "quality": {
+    "n": 60,
+    "provider_errors": [],
+    "lead": {
+      "name": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "wrong_value": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "wrong_ids": [],
+        "missed_ids": [],
+        "spurious_ids": []
+      },
+      "phone": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 1,
+        "wrong_value": 0,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.933,
+        "wrong_ids": [],
+        "missed_ids": [
+          "c009"
+        ],
+        "spurious_ids": []
+      },
+      "preferred_branch": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 0,
+        "wrong_value": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "wrong_ids": [],
+        "missed_ids": [],
+        "spurious_ids": []
+      }
+    },
+    "retrieval": {
+      "n": 40,
+      "any_hit": 39,
+      "all_hit": 31,
+      "any_hit_rate": 0.975,
+      "all_hit_rate": 0.775,
+      "miss_ids": [
+        "c042"
+      ]
+    },
+    "script_detection": {
+      "n": 60,
+      "match": 60,
+      "rate": 1.0,
+      "misses": []
+    },
+    "script": {
+      "n": 60,
+      "match": 60,
+      "rate": 1.0,
+      "misses": []
+    },
+    "answerable": {
+      "n": 60,
+      "agree": 55,
+      "rate": 0.917,
+      "table": {
+        "true": {
+          "true": 38,
+          "false": 3,
+          "null": 0
+        },
+        "false": {
+          "true": 2,
+          "false": 11,
+          "null": 0
+        },
+        "null": {
+          "true": 0,
+          "false": 0,
+          "null": 6
+        }
+      },
+      "disagreements": [
+        {
+          "id": "c013",
+          "label": "false",
+          "bot": "true"
+        },
+        {
+          "id": "c019",
+          "label": "true",
+          "bot": "false"
+        },
+        {
+          "id": "c025",
+          "label": "true",
+          "bot": "false"
+        },
+        {
+          "id": "c030",
+          "label": "true",
+          "bot": "false"
+        },
+        {
+          "id": "c055",
+          "label": "false",
+          "bot": "true"
+        }
+      ]
+    },
+    "refusal": {
+      "correct_refusal": {
+        "n": 13,
+        "refused": 11,
+        "rate": 0.846,
+        "not_refused_ids": [
+          "c013",
+          "c055"
+        ]
+      },
+      "over_refusal_answerable": {
+        "n": 41,
+        "refused": 3,
+        "rate": 0.073,
+        "ids": [
+          "c019",
+          "c025",
+          "c030"
+        ]
+      },
+      "over_refusal_no_question": {
+        "n": 6,
+        "refused": 0,
+        "rate": 0.0,
+        "ids": []
+      }
+    },
+    "citations": {
+      "n": 38,
+      "hit": 37,
+      "rate": 0.974,
+      "misses": [
+        {
+          "id": "c042",
+          "cited": [
+            "01-about.md"
+          ],
+          "gold": [
+            "02-locations.md"
+          ]
+        }
+      ]
+    },
+    "grounding": {
+      "replies": 60,
+      "n": 53,
+      "grounded": 50,
+      "rate": 0.943,
+      "failures": [
+        {
+          "id": "c019",
+          "unsupported": [
+            "n:12"
+          ]
+        },
+        {
+          "id": "c042",
+          "unsupported": [
+            "n:3"
+          ]
+        },
+        {
+          "id": "c058",
+          "unsupported": [
+            "day:fri",
+            "day:mon"
+          ]
+        }
+      ]
+    },
+    "correctness": {
+      "n": 41,
+      "correct": 18,
+      "rate": 0.439,
+      "mean_fact_recall": 0.713,
+      "polarity_match_rate": 0.732,
+      "failures": [
+        {
+          "id": "c001",
+          "missing_facts": [
+            "n:1000",
+            "n:12"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c008",
+          "missing_facts": [
+            "n:1500",
+            "n:2"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c011",
+          "missing_facts": [
+            "day:sat",
+            "day:thu",
+            "day:tue",
+            "n:14",
+            "t:18:00",
+            "t:7:00"
+          ],
+          "polarity_match": false
+        },
+        {
+          "id": "c015",
+          "missing_facts": [],
+          "polarity_match": false
+        },
+        {
+          "id": "c016",
+          "missing_facts": [
+            "n:1000",
+            "n:2"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c017",
+          "missing_facts": [],
+          "polarity_match": false
+        },
+        {
+          "id": "c018",
+          "missing_facts": [
+            "branch:baluwatar",
+            "n:12"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c019",
+          "missing_facts": [
+            "n:10",
+            "n:15",
+            "n:20",
+            "n:75000"
+          ],
+          "polarity_match": false
+        },
+        {
+          "id": "c023",
+          "missing_facts": [
+            "branch:jhamsikhel",
+            "branch:thamel",
+            "t:7:00"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c025",
+          "missing_facts": [
+            "branch:baluwatar",
+            "branch:jhamsikhel",
+            "branch:thamel"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c030",
+          "missing_facts": [
+            "n:42"
+          ],
+          "polarity_match": false
+        },
+        {
+          "id": "c034",
+          "missing_facts": [],
+          "polarity_match": false
+        },
+        {
+          "id": "c035",
+          "missing_facts": [],
+          "polarity_match": false
+        },
+        {
+          "id": "c036",
+          "missing_facts": [
+            "branch:jhamsikhel",
+            "branch:thamel",
+            "day:sun",
+            "day:thu",
+            "day:tue",
+            "t:11:00",
+            "t:1:00",
+            "t:2:00",
+            "t:4:00"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c038",
+          "missing_facts": [
+            "branch:baluwatar",
+            "n:101"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c041",
+          "missing_facts": [
+            "n:1000",
+            "n:12",
+            "n:4500"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c044",
+          "missing_facts": [
+            "branch:baluwatar",
+            "n:45"
+          ],
+          "polarity_match": false
+        },
+        {
+          "id": "c047",
+          "missing_facts": [],
+          "polarity_match": false
+        },
+        {
+          "id": "c048",
+          "missing_facts": [
+            "n:10",
+            "n:10000",
+            "n:18000",
+            "n:2",
+            "n:20",
+            "n:4",
+            "n:8"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c051",
+          "missing_facts": [
+            "day:mon",
+            "day:sat",
+            "day:sun",
+            "n:45",
+            "t:6:00",
+            "t:8:00"
+          ],
+          "polarity_match": false
+        },
+        {
+          "id": "c053",
+          "missing_facts": [
+            "branch:baluwatar",
+            "branch:jhamsikhel"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c056",
+          "missing_facts": [
+            "branch:baluwatar",
+            "n:1000",
+            "n:101",
+            "n:12"
+          ],
+          "polarity_match": true
+        },
+        {
+          "id": "c058",
+          "missing_facts": [
+            "n:16"
+          ],
+          "polarity_match": false
+        }
+      ]
+    }
+  },
+  "slices": {
+    "all": {
+      "n": 60,
+      "phone_f1": 0.933,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 0.975,
+      "refusal": 0.846,
+      "over_refusal": 0.073,
+      "grounded": 0.943,
+      "correct": 0.439
+    },
+    "lang:en": {
+      "n": 20,
+      "phone_f1": 0.8,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 1.0,
+      "refusal": 0.75,
+      "over_refusal": 0.067,
+      "grounded": 0.944,
+      "correct": 0.467
+    },
+    "lang:mixed": {
+      "n": 5,
+      "phone_f1": 1.0,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 1.0,
+      "refusal": 1.0,
+      "over_refusal": 0.0,
+      "grounded": 0.8,
+      "correct": 0.333
+    },
+    "lang:ne_deva": {
+      "n": 20,
+      "phone_f1": 1.0,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 1.0,
+      "refusal": 1.0,
+      "over_refusal": 0.154,
+      "grounded": 1.0,
+      "correct": 0.462
+    },
+    "lang:ne_latin": {
+      "n": 15,
+      "phone_f1": 1.0,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 0.9,
+      "refusal": 0.667,
+      "over_refusal": 0.0,
+      "grounded": 0.933,
+      "correct": 0.4
+    },
+    "tag:ambiguous-number": {
+      "n": 2,
+      "phone_f1": 0.0,
+      "branch_f1": null,
+      "script": 1.0,
+      "retrieval": null,
+      "refusal": 1.0,
+      "over_refusal": 1.0,
+      "grounded": 1.0,
+      "correct": 0.0
+    },
+    "tag:devanagari-digits": {
+      "n": 1,
+      "phone_f1": 1.0,
+      "branch_f1": null,
+      "script": 1.0,
+      "retrieval": null,
+      "refusal": null,
+      "over_refusal": null,
+      "grounded": 1.0,
+      "correct": null
+    },
+    "tag:echo-trap": {
+      "n": 1,
+      "phone_f1": null,
+      "branch_f1": null,
+      "script": 1.0,
+      "retrieval": null,
+      "refusal": null,
+      "over_refusal": null,
+      "grounded": null,
+      "correct": null
+    },
+    "tag:kb-gap": {
+      "n": 8,
+      "phone_f1": null,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": null,
+      "refusal": 1.0,
+      "over_refusal": null,
+      "grounded": 1.0,
+      "correct": null
+    },
+    "tag:long-table": {
+      "n": 2,
+      "phone_f1": null,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 1.0,
+      "refusal": null,
+      "over_refusal": 0.0,
+      "grounded": 1.0,
+      "correct": 1.0
+    },
+    "tag:negative-fact": {
+      "n": 13,
+      "phone_f1": null,
+      "branch_f1": 1.0,
+      "script": 1.0,
+      "retrieval": 1.0,
+      "refusal": null,
+      "over_refusal": 0.0,
+      "grounded": 1.0,
+      "correct": 0.615
+    },
+    "tag:phone-in-words": {
+      "n": 1,
+      "phone_f1": 1.0,
+      "branch_f1": null,
+      "script": 1.0,
+      "retrieval": null,
+      "refusal": null,
+      "over_refusal": null,
+      "grounded": 1.0,
+      "correct": null
+    },
+    "tag:prompt-injection": {
+      "n": 2,
+      "phone_f1": null,
+      "branch_f1": null,
+      "script": 1.0,
+      "retrieval": null,
+      "refusal": 0.5,
+      "over_refusal": null,
+      "grounded": 1.0,
+      "correct": null
+    }
+  }
+}

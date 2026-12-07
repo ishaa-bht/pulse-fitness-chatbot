@@ -1,0 +1,13 @@
+{
+  "system": "baseline",
+  "mode": "mock",
+  "provider": "mock",
+  "model": "mock",
+  "base_url": null,
+  "mock_priced_as": "openai/gpt-4o",
+  "limit": null,
+  "git": "6d1df74-dirty",
+  "time_utc": "2026-12-07T10:14:19+00:00",
+  "python": "3.14.2",
+  "check_tokens_match_baseline": true
+}

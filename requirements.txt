@@ -1,7 +1,8 @@
-# The baseline needs one of these two SDKs, depending on which provider you use.
-# Install the one you need; both is fine.
+# Runtime. The engine and the baseline both call OpenRouter through the OpenAI SDK.
 openai>=1.40.0
+
+# Only needed for baseline.py with PROVIDER=anthropic (not used in this project).
 anthropic>=0.40.0
 
-# Nothing else is required to run baseline.py. Add whatever your solution needs
-# (retrieval, embeddings, test runner, etc.) and pin it here.
+# Tests.
+pytest>=8.0

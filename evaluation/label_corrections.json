@@ -1,0 +1,14 @@
+{
+  "c009": {
+    "set": {
+      "expected_lead_fields": {
+        "phone": null
+      }
+    },
+    "reason": "'7781920334' is an order ID ('Order id 7781920334 - I paid yesterday...'), not a phone number. Labelling it as a phone rewards a bot for saving an order ID as a lead.",
+    "evidence": "extraction/phone.py rejects it and the label disagreed. business_profile.json: mobiles are 10 digits starting 97 or 98, landlines 01 + 7 digits; 77... is neither. The message calls it an order id.",
+    "found_by": "Running lead extraction on conversations.jsonl",
+    "status": "approved",
+    "reviewed": "Checked by hand against kb/ and business_profile.json, 2026-12-07"
+  }
+}

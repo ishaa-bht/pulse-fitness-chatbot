@@ -74,6 +74,6 @@ def check(reply: str, context: str, expected_script: str) -> dict:
     return {
         "unsupported_numbers": missing,
         "grounded": not missing,
-        "script_ok": script_of(reply) == expected_script,
+        "script_ok": expected_script == "either" or script_of(reply) == expected_script,
         "length_ok": len(reply) <= MAX_REPLY_CHARS,
     }

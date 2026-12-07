@@ -10,8 +10,8 @@
          otherwise a safe fallback
 
 The customer always gets a reply. Next to it, the result carries the same fields as a label in
-conversations.jsonl: `answer` (like reference_answer) and `kb_doc_ids`. Both are empty unless the
-reply is an answer from the KB.
+conversations.jsonl: `answer` (like reference_answer) and `kb_doc_ids`, both empty unless the reply
+is an answer from the KB, and `expected_reply_script` ("either" for a mixed-script message).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from pathlib import Path
 from extraction import extract_leads
 from retrieval.bm25 import BM25Index, load_index
 from src.guards import check, parse_reply
-from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, reply_language, script_of
+from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, expected_reply_script, reply_language
 from src.llm import LLM, LLMError
 from src.router import needs_answer, template_reply
 
@@ -73,8 +73,9 @@ class Engine:
         start = time.perf_counter()
         history = history or []
         language = reply_language(message)
+        reply_script = expected_reply_script(message)
         leads = extract_leads(message, history, self.business_numbers)
-        result = {"language": language, "lead_fields": leads,
+        result = {"language": language, "expected_reply_script": reply_script, "lead_fields": leads,
                   "context": [], "retrieved": [], "citations": [], "answer": None, "kb_doc_ids": [],
                   "trace": [], "checks": None, "provider_error": False}
 
@@ -102,7 +103,7 @@ class Engine:
             return self.finish(result, start)
 
         context_text = message + "\n" + "\n".join(c.text for c in chunks)
-        checks = check(parsed["reply"], context_text, script_of(language))
+        checks = check(parsed["reply"], context_text, reply_script)
         result["checks"] = checks
         if not checks["grounded"]:
             result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])

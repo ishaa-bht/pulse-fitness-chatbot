@@ -1,9 +1,8 @@
 # Pulse Fitness reply engine: notes
 
-**Eval, one command:** `python -m evaluation.eval --system engine --live` (all 60 messages, ~3 min,
-~$0.015; needs `OPENROUTER_API_KEY` in `.env`). Without `--live` it rescores saved outputs for free;
-`--labels corrected` applies the label fixes; `--system baseline_mock` scores the baseline;
-`python -m evaluation.compare` writes `results/comparison.md`. Chat: `python main.py`. Tests: `pytest`.
+**Eval, one command:** `python -m evaluation.eval --system engine --live` (60 messages, ~3 min,
+~$0.015). Without `--live` it rescores saved outputs for free; `--labels corrected` uses the fixed
+labels. All other commands are in the README.
 
 ## Results: all 60 messages, same harness
 
@@ -22,8 +21,7 @@
 **What this proves.** A real baseline run failed: `baseline.py` never caps output tokens, so OpenRouter
 reserves 16,384 per call and refused it (402) at my credit level. In mock mode only its calls, token
 estimates and search are real. Proven: 78% fewer calls, and better search, mostly on Devanagari (6/12
-to 12/12) and mixed messages (1/3 to 3/3). Not proven: reply quality before vs after. Most of the cost
-gap is the model (gpt-4o vs DeepSeek), not the design.
+to 12/12). Not proven: reply quality before vs after. Most of the cost gap is the model, not the design.
 
 ## Decisions and why
 
@@ -32,12 +30,12 @@ gap is the model (gpt-4o vs DeepSeek), not the design.
   so the worst case is 2 calls.
 - **Checks before sending:** every number must be in the chunks, and an answer must cite one.
   Otherwise the customer gets a safe reply with the support contact, in their language.
-- **Every message gets a reply.** Results also carry the label's fields (`answer`, `kb_doc_ids`,
-  `expected_reply_script`, "either" for mixed), and each run writes `results/engine_answers.jsonl` in
-  the format of `conversations.jsonl`, so output and labels compare line by line.
+- **Every message gets a reply,** and each result carries the label's own fields (`answer`,
+  `kb_doc_ids`, `expected_reply_script`), so `results/engine_answers.jsonl` compares line by line
+  with `conversations.jsonl`.
 - **History:** the last 2 turns, not all of it. In the chat, earlier details are passed in, so the bot
   never asks twice for a phone.
-- **Tracing:** one span per call: step, model, tokens (incl. reasoning), billed cost, latency.
+- **Tracing:** one span per call (step, model, tokens, billed cost, latency).
 
 ## What I did not use a model for, and the numbers
 
@@ -51,7 +49,7 @@ gap is the model (gpt-4o vs DeepSeek), not the design.
 - **Search:** BM25 over 51 heading-based chunks, plus a word list linking one word across scripts
   (sauna, सौना, souna). 75% to 98%, with 2,269 instead of 3,167 characters of KB text per question. No
   embeddings: each query would be a billed call, and BM25 already finds 39 of 40.
-- **Scoring:** no model judge. Every metric is a rule, tested on planted errors.
+- **Scoring:** no model judge; every metric is a rule, tested on planted errors.
 
 ## How the eval measures
 
@@ -60,30 +58,38 @@ gap is the model (gpt-4o vs DeepSeek), not the design.
 - **Groundedness:** every number, price, time, day and branch in the reply must be in the chunks it
   cites or the customer's message. Claims without these ("we have parking") are not checked.
 - **Refusal:** label vs bot `kb_answerable` as a true/false/null table (56/60 agree, corrected), plus
-  over-refusal, since a correct-refusal rate alone rewards refusing everything.
+  over-refusal (see below).
 - **Cost:** billed per call and per step; provider errors counted apart (0 here).
 - **One-off work:** the index builds in under 0.01s with 0 calls at start-up; re-run only when the KB changes.
 
 ## Label errors
 
-Four, each checked by hand against `kb/`. The original file is untouched; fixes live in
-`evaluation/label_corrections.json` with evidence, and results are reported on both label sets.
+Four, each confirmed by hand against `kb/` before changing anything.
 
-1. **c009, found by the lead tests:** an order ID (`7781920334`) labelled as a phone. Fix: null.
-2. **c030, the planted error:** the only reference answer with no `kb_doc_ids`. It asks how many days
-   are left on membership PF-20481; the reference says "42 days left", but the KB has no member
-   records. Fix: not answerable. The bot refuses and sends the customer to support.
-3. **c016, found by a label check script** (`evaluation/label_audit.py`, 17 rules over every label):
-   the reference quotes the NPR 1,000 fee from the pricing doc but cites only the corporate doc.
-4. **c041, found by reading the KB:** the reference says Plus is NPR 4,500; the KB says 5,200. The
-   script missed it because 3,500 + 1,000 = 4,500 passed as a total; such totals now go to a hand check.
+1. **c009, found by the lead tests.** Running lead extraction on every labelled message, c009 failed:
+   the label says phone `7781920334`, but the message calls it an order ID, and 77... is not a Nepali
+   mobile or landline. Fix: phone = null.
+2. **c030, the planted error, found by reading `conversations.jsonl`.** It is the only reference
+   answer (1 of 41) with no `kb_doc_ids`. It asks how many days are left on membership PF-20481; the
+   reference says "42 days left", but the KB has no member records. Fix: not answerable, no reference.
+3. **c016, found by a label check script** I wrote after the first two (`evaluation/label_audit.py`,
+   17 rules over every label). The reference quotes the NPR 1,000 fee from the pricing doc but cites
+   only the corporate doc. Fix: add the pricing doc.
+4. **c041, found by reading the KB.** The reference says Plus is NPR 4,500 a month; both pricing docs
+   say 5,200. Fix: 5,200. The script had missed it because 3,500 + 1,000 = 4,500 passed as a total,
+   so such totals now go to a hand check.
+
+**What I did about them.** I did not edit `conversations.jsonl`: quietly changing the answer key would
+make every score impossible to check. Each fix is its own entry in `evaluation/label_corrections.json`,
+with the reason and evidence, and only approved fixes are applied. Every result is reported on both
+label sets, so the effect is visible: phone recall 7/8 → 7/7, correct refusal 11/13 → 12/14, refusing
+an answerable question 3/41 → 2/40.
 
 ## Things in the task that look wrong
 
 - **Support hours:** `business_profile.json` says Sunday to Friday, `kb/25-contact.md` Monday to
   Friday. The KB is the source of truth, so the bot uses it.
 - **A correct-refusal rate alone** rewards refusing everything, hence the over-refusal numbers.
-- **`baseline.py` cannot run on a small account,** because it never caps output tokens.
 
 ## Where it breaks
 
@@ -98,8 +104,7 @@ Four, each checked by hand against `kb/`. The original file is untouched; fixes 
 - **Metric limits:** the yes/no word check gave 5 false alarms; numbers in words ("three") don't match.
 - **Optimistic:** rules were tuned on the eval set; names need an introduction ("my name is"); only 1
   of 60 messages has history.
-- **Latency:** 55% of output tokens are hidden reasoning, and calls went to 19 different hosts; the
-  slowest reply took 9.7s.
+- **Latency:** 55% of output tokens are hidden reasoning, and calls went to 19 hosts (slowest: 9.7s).
 
 ## With another week
 
@@ -107,5 +112,5 @@ Four, each checked by hand against `kb/`. The original file is untouched; fixes 
 - Fix the breaks above (bring a doc's matching table rows, check day names, send injection and
   discount demands to support), then re-run.
 - Reasoning off, and other models, compared on cost per correct answer.
-- A blind human review of both systems' replies, to check the rule metrics against a person.
-- Unseen questions from a Nepali speaker, and a small multi-turn set.
+- A blind human review of both systems' replies, to check the rule metrics against a person, plus
+  unseen questions from a Nepali speaker and a small multi-turn set.

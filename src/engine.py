@@ -3,10 +3,11 @@
     message
       -> reply language (no model)
       -> lead fields: phone, name, branch (no model)
-      -> no question? template reply (no model)
+      -> no question? reply null (no model)
       -> BM25 search, top chunks + the contact chunk
       -> one model call: JSON {status, reply, citations}
-      -> checks: valid JSON, every number found in the chunks; otherwise a safe fallback
+      -> checks: valid JSON, every number found in the chunks
+      -> reply null when there is no KB answer or no cited KB doc, like reference_answer in the labels
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from retrieval.bm25 import BM25Index, load_index
 from src.guards import check, parse_reply
 from src.language import ENGLISH, NEPALI_DEVANAGARI, NEPALI_ROMAN, reply_language, script_of
 from src.llm import LLM, LLMError
-from src.router import needs_answer, template_reply
+from src.router import needs_answer
 
 ROOT = Path(__file__).resolve().parent.parent
 SYSTEM_PROMPT = (ROOT / "prompts" / "system.txt").read_text(encoding="utf-8")
@@ -33,15 +34,6 @@ LANGUAGE_NAMES = {
     ENGLISH: "English",
     NEPALI_DEVANAGARI: "Nepali, in Devanagari script",
     NEPALI_ROMAN: "Nepali, written in English letters (romanized Nepali, like the customer)",
-}
-
-FALLBACK = {
-    ENGLISH: "Sorry, I can't confirm that right now. Please contact support@pulsefitness.com.np "
-             "or WhatsApp 9801122334 (Monday to Friday, 09:00 to 18:00).",
-    NEPALI_DEVANAGARI: "माफ गर्नुहोस्, म अहिले यो पक्का गर्न सक्दिन। कृपया support@pulsefitness.com.np "
-                       "वा ह्वाट्सएप ९८०११२२३३४ मा सम्पर्क गर्नुहोस् (सोमबारदेखि शुक्रबार, ०९:०० देखि १८:००)।",
-    NEPALI_ROMAN: "Maaf garnus, ma ahile yo pakka garna sakdina. Kripaya support@pulsefitness.com.np "
-                  "wa WhatsApp 9801122334 ma sampark garnus (Somabar dekhi Sukrabar, 09:00 dekhi 18:00).",
 }
 
 
@@ -73,7 +65,7 @@ class Engine:
                   "citations": [], "sources": [], "trace": [], "checks": None}
 
         if not needs_answer(message, leads):
-            result.update(route="template", status="no_question", reply=template_reply(language, leads))
+            result.update(route="template", status="no_question", reply=None)
             return self.finish(result, start)
 
         chunks = self.search(message)
@@ -86,26 +78,29 @@ class Engine:
             raw, spans = self.llm.complete(messages, step="reply", json_mode=True, max_tokens=800)
         except LLMError as error:
             result["trace"] = [asdict(s) for s in error.spans]
-            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            result.update(route="fallback", status="not_in_kb", reply=None)
             return self.finish(result, start)
         result["trace"] = [asdict(s) for s in spans]
 
         answer = parse_reply(raw)
         if answer is None:
-            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            result.update(route="fallback", status="not_in_kb", reply=None)
             return self.finish(result, start)
 
         context_text = message + "\n" + "\n".join(c.text for c in chunks)
         checks = check(answer["reply"], context_text, script_of(language))
         result["checks"] = checks
         if not checks["grounded"]:
-            result.update(route="fallback", status="not_in_kb", reply=FALLBACK[language])
+            result.update(route="fallback", status="not_in_kb", reply=None)
             return self.finish(result, start)
 
         known_ids = {c.id for c in chunks}
         citations = [cid for cid in answer["citations"] if cid in known_ids]
-        result.update(route="model", status=answer["status"], reply=answer["reply"].strip(),
-                      citations=citations, sources=cited_docs(citations))
+        sources = cited_docs(citations)
+        answered = answer["status"] == "answered" and sources
+        result.update(route="model", status="answered" if answered else "not_in_kb",
+                      reply=answer["reply"].strip() if answered else None,
+                      citations=citations, sources=sources if answered else [])
         return self.finish(result, start)
 
     def search(self, message: str) -> list:

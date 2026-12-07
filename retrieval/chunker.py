@@ -14,8 +14,9 @@ Rules:
 
 from __future__ import annotations
 
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
@@ -140,10 +141,21 @@ def chunk_kb(kb_dir: Path, max_chars: int = 800, overlap_chars: int = 200) -> li
     return chunks
 
 
+def save_chunks(chunks: list[Chunk], path: Path) -> None:
+    """Write chunks to a JSON file, so they can be read without running the code."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = [asdict(c) for c in chunks]
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
     all_chunks = chunk_kb(root / "kb")
+    out_path = root / "results" / "chunks.json"
+    save_chunks(all_chunks, out_path)
+
     sizes = [len(c.text) for c in all_chunks]
     print(f"{len(all_chunks)} chunks from 25 docs, size min {min(sizes)} / avg {sum(sizes) // len(sizes)} / max {max(sizes)} chars\n")
     for c in all_chunks:
         print(f"{c.id:34s} {c.lang}  {len(c.text):4d}  {c.heading}")
+    print(f"\nWrote {out_path.relative_to(root)}")

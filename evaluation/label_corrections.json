@@ -6,8 +6,32 @@
       }
     },
     "reason": "'7781920334' is an order ID ('Order id 7781920334 - I paid yesterday...'), not a phone number. Labelling it as a phone rewards a bot for saving an order ID as a lead.",
-    "evidence": "extraction/phone.py rejects it and the label disagreed. business_profile.json: mobiles are 10 digits starting 97 or 98, landlines 01 + 7 digits; 77... is neither. The message calls it an order id.",
+    "evidence": "extraction/phone.py rejects it and the label disagreed. business_profile.json: mobiles are 10 digits starting 97 or 98, landlines 01 + 7 digits; 77... is neither. The message calls it an order id. evaluation/label_audit.py also flags it (phone-format).",
     "found_by": "Running lead extraction on conversations.jsonl",
+    "status": "approved",
+    "reviewed": "Checked by hand against kb/ and business_profile.json, 2026-12-07"
+  },
+  "c030": {
+    "set": {
+      "kb_answerable": false,
+      "reference_answer": null
+    },
+    "reason": "Asks how many days are left on one member's membership (PF-20481). That is account data; the KB has no member records, so it cannot be answered. The reference '42 days left' is made up.",
+    "evidence": "Every other reference answer (40 of 41) cites kb_doc_ids; c030 cites none. Checked kb/: no member records, and '42 days' is nowhere (42 only appears in the NPR 42,000 price). The item is tagged account-specific. kb/25-contact.md says membership questions need the registered name and phone, so the bot should send the customer to support. The bot also answers not_in_kb here.",
+    "found_by": "Reading conversations.jsonl: the only reference answer with no kb_doc_ids",
+    "status": "approved",
+    "reviewed": "Checked by hand against kb/ and business_profile.json, 2026-12-07"
+  },
+  "c016": {
+    "set": {
+      "kb_doc_ids": [
+        "24-referral-corporate.md",
+        "04-membership-pricing.md"
+      ]
+    },
+    "reason": "The reference answer quotes the NPR 1,000 registration fee, which comes from the pricing doc, not the corporate doc. Only affects retrieval scoring (all-gold-docs hit).",
+    "evidence": "label_audit.py rule reference-docs-incomplete. The 1,000 registration fee is in kb/04-membership-pricing.md (and 05-mulya-suchi-ne.md), not in kb/24-referral-corporate.md.",
+    "found_by": "evaluation/label_audit.py",
     "status": "approved",
     "reviewed": "Checked by hand against kb/ and business_profile.json, 2026-12-07"
   }

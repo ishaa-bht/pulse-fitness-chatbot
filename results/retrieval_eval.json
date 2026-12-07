@@ -1,0 +1,204 @@
+[
+  {
+    "name": "baseline top5",
+    "rows": {
+      "en": {
+        "n": 15,
+        "any": 15,
+        "all": 11,
+        "chars": 55804,
+        "misses": []
+      },
+      "ne_deva": {
+        "n": 12,
+        "any": 6,
+        "all": 0,
+        "chars": 31266,
+        "misses": [
+          "c025",
+          "c031",
+          "c034",
+          "c035",
+          "c038",
+          "c039"
+        ]
+      },
+      "ne_latin": {
+        "n": 10,
+        "any": 8,
+        "all": 4,
+        "chars": 31331,
+        "misses": [
+          "c042",
+          "c053"
+        ]
+      },
+      "mixed": {
+        "n": 3,
+        "any": 1,
+        "all": 1,
+        "chars": 8293,
+        "misses": [
+          "c056",
+          "c059"
+        ]
+      },
+      "all": {
+        "n": 40,
+        "any": 30,
+        "all": 16,
+        "chars": 126694,
+        "misses": [
+          "c025",
+          "c031",
+          "c034",
+          "c035",
+          "c038",
+          "c039",
+          "c042",
+          "c053",
+          "c056",
+          "c059"
+        ]
+      }
+    }
+  },
+  {
+    "name": "bm25 top3",
+    "rows": {
+      "en": {
+        "n": 15,
+        "any": 15,
+        "all": 11,
+        "chars": 23414,
+        "misses": []
+      },
+      "ne_deva": {
+        "n": 12,
+        "any": 11,
+        "all": 7,
+        "chars": 13867,
+        "misses": [
+          "c035"
+        ]
+      },
+      "ne_latin": {
+        "n": 10,
+        "any": 9,
+        "all": 6,
+        "chars": 14702,
+        "misses": [
+          "c042"
+        ]
+      },
+      "mixed": {
+        "n": 3,
+        "any": 3,
+        "all": 3,
+        "chars": 4605,
+        "misses": []
+      },
+      "all": {
+        "n": 40,
+        "any": 38,
+        "all": 27,
+        "chars": 56588,
+        "misses": [
+          "c035",
+          "c042"
+        ]
+      }
+    }
+  },
+  {
+    "name": "bm25 top4",
+    "rows": {
+      "en": {
+        "n": 15,
+        "any": 15,
+        "all": 12,
+        "chars": 30522,
+        "misses": []
+      },
+      "ne_deva": {
+        "n": 12,
+        "any": 11,
+        "all": 8,
+        "chars": 18375,
+        "misses": [
+          "c035"
+        ]
+      },
+      "ne_latin": {
+        "n": 10,
+        "any": 9,
+        "all": 7,
+        "chars": 19353,
+        "misses": [
+          "c042"
+        ]
+      },
+      "mixed": {
+        "n": 3,
+        "any": 3,
+        "all": 3,
+        "chars": 5772,
+        "misses": []
+      },
+      "all": {
+        "n": 40,
+        "any": 38,
+        "all": 30,
+        "chars": 74022,
+        "misses": [
+          "c035",
+          "c042"
+        ]
+      }
+    }
+  },
+  {
+    "name": "bm25 top5",
+    "rows": {
+      "en": {
+        "n": 15,
+        "any": 15,
+        "all": 12,
+        "chars": 39104,
+        "misses": []
+      },
+      "ne_deva": {
+        "n": 12,
+        "any": 12,
+        "all": 9,
+        "chars": 22213,
+        "misses": []
+      },
+      "ne_latin": {
+        "n": 10,
+        "any": 9,
+        "all": 7,
+        "chars": 23890,
+        "misses": [
+          "c042"
+        ]
+      },
+      "mixed": {
+        "n": 3,
+        "any": 3,
+        "all": 3,
+        "chars": 7186,
+        "misses": []
+      },
+      "all": {
+        "n": 40,
+        "any": 39,
+        "all": 31,
+        "chars": 92393,
+        "misses": [
+          "c042"
+        ]
+      }
+    }
+  }
+]

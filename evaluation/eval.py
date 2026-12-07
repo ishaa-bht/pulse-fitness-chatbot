@@ -125,8 +125,11 @@ def main() -> None:
         if args.system in ("baseline", "baseline_mock"):
             from evaluation.baseline_runner import generate
             generate(mock=args.system == "baseline_mock", limit=args.limit)
+        elif args.system == "engine":
+            from evaluation.engine_runner import generate
+            generate(limit=args.limit)
         else:
-            sys.exit(f"--live is not wired for '{args.system}' yet")
+            sys.exit(f"--live is not wired for '{args.system}'")
 
     outputs = results / f"{args.system}_outputs.jsonl"
     if not outputs.exists():

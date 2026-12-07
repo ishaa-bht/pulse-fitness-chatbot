@@ -34,5 +34,15 @@
     "found_by": "evaluation/label_audit.py",
     "status": "approved",
     "reviewed": "Checked by hand against kb/ and business_profile.json, 2026-12-07"
+  },
+  "c041": {
+    "set": {
+      "reference_answer": "Monthly: Basic NPR 3,500, Plus NPR 5,200, Premium NPR 8,500. Registration fee NPR 1,000 one time, waived on 12-month plans."
+    },
+    "reason": "The reference gives Plus as NPR 4,500 a month. The KB says NPR 5,200. A bot that quotes the KB correctly would be marked wrong.",
+    "evidence": "kb/04-membership-pricing.md and kb/05-mulya-suchi-ne.md both list Plus monthly as 5,200 (५,२००). 4,500 appears nowhere in kb/. The label check missed it at first because 3,500 + 1,000 = 4,500, so it passed as a total; label_audit.py now lists such totals for a hand check (rule reference-derived-number).",
+    "found_by": "Reading conversations.jsonl against kb/04-membership-pricing.md",
+    "status": "approved",
+    "reviewed": "Checked by hand against kb/ and business_profile.json, 2026-12-07"
   }
 }

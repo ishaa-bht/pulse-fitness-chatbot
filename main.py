@@ -17,9 +17,9 @@ def merge_leads(saved: dict, new: dict) -> dict:
 
 
 def show(result: dict, details: bool) -> None:
-    print(f"\nbot: {result['reply'] if result['reply'] is not None else 'null'}")
-    if result["sources"]:
-        print(f"     Sources: {', '.join(result['sources'])}")
+    print(f"\nbot: {result['reply']}")
+    if result["kb_doc_ids"]:
+        print(f"     Sources: {', '.join(result['kb_doc_ids'])}")
     print()
     cost = sum(span["cost_usd"] or 0 for span in result["trace"])
     print(f"     [{result['route']}, {result['status']}, {len(result['trace'])} call(s), "
@@ -57,9 +57,7 @@ def main() -> None:
         leads = merge_leads(leads, result["lead_fields"])
         show(result, args.details)
         print(f"     lead so far: {leads}\n")
-        history.append({"role": "customer", "text": message})
-        if result["reply"] is not None:
-            history.append({"role": "bot", "text": result["reply"]})
+        history += [{"role": "customer", "text": message}, {"role": "bot", "text": result["reply"]}]
 
 
 if __name__ == "__main__":
